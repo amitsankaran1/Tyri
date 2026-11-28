@@ -20,8 +20,11 @@ struct TyriApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // TSK-173 Duo fold log experiment; records nothing until turned on in Settings.
+                .background(FoldLogProbe().allowsHitTesting(false).accessibilityHidden(true))
                 .onChange(of: scenePhase) { phase in
                     ForegroundRecovery.shared.setActive(phase == .active)
+                    FoldLogStore.shared.scenePhaseChanged(phase)
                 }
                 .task {
                     _ = AppGroupStore.shared
@@ -40,6 +43,8 @@ struct TyriApp: App {
                     TestHarness.runIfEnabled()
                     #endif
                     ForegroundRecovery.shared.start()
+                    // onChange does not report the launch phase.
+                    if scenePhase == .active { FoldLogStore.shared.scenePhaseChanged(.active) }
                 }
         }
     }

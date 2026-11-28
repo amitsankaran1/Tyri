@@ -55,6 +55,7 @@ struct SettingsView: View {
                 LabeledContent("Version", value: version)
                 NavigationLink("Blocking diagnostics") { BlockingDiagnosticsView() }
             }
+            FoldLogSettingsSection()
             #if DEBUG
             Section("Developer") {
                 NavigationLink("Debug menu") { DebugMenuView() }

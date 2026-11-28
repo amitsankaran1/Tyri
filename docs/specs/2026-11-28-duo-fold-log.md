@@ -1,6 +1,6 @@
 # Duo fold log experiment (TSK-173)
 
-Status: **proposed spec, awaiting Amit's approval.** No implementation until approved.
+Status: **approved by Amit on 2026-11-28 with changes: skip the widget; logging is off until Amit turns it on.** Implemented on this branch.
 Task: [TSK-173 Test logging Duo fold state through a day](https://app.notion.com/p/42416e0e0e3a81f0828ef6dee2e164d3)
 
 ## Question this answers
@@ -37,10 +37,11 @@ One record per observation, appended to the log:
 
 ### Capture points
 
-1. **Foreground, live.** A zero-size SwiftUI probe attached once at the root of `ContentView` uses `onHingeChange` (iOS 27.1+). It records a sample when the status changes, and one `hingeSettled` sample when the angle has stopped moving for 1 second and differs from the last logged angle by at least 10°. That keeps the log readable while the hinge streams updates.
-2. **Screen change.** The probe reads its window scene's screen through a small `UIViewRepresentable` and records `screenChanged` when the screen object or its bounds size changes (folding resizes and moves the existing scene).
-3. **App open and leave.** On `scenePhase` becoming `.active` and `.background`, record the current state. Comparing the background sample with the next active sample shows when the fold state changed while Tyri was away, without knowing when or how many times.
-4. **Widget.** Not built in this experiment (see "Widget finding" below).
+1. **Foreground, live.** An invisible probe view behind the app root carries a `UIHingeInteraction` (iOS 27.1+; UIKit was chosen so one view reports both hinge and `windowScene.screen`). It records a sample when the status changes, and one `hingeSettled` sample when the angle has stopped moving for 1 second and differs from the last logged angle by at least 10°. That keeps the log readable while the hinge streams updates.
+2. **Screen change.** The probe reads its window scene's screen on layout and records `screenChanged` when the screen's `nativeBounds` size changes (folding resizes and moves the existing scene; rotation alone does not count).
+3. **App open and leave.** On `scenePhase` becoming `.background`, record the current state. On `.active`, wait 0.75 s for hinge and screen updates to arrive, then record `appActive`. Comparing the background sample with the next active sample shows when the fold state changed while Tyri was away, without knowing when or how many times.
+4. **Widget.** Not built (Amit, 2026-11-28; see "Widget finding" below).
+5. **Switch.** Nothing is recorded until Amit turns on Settings → Fold log (experiment) → Log fold state. Turning it on or off records `logEnabled` / `logDisabled`; opening the log screen records `logOpened` so the summary includes time up to now.
 
 The probe has no visible UI, does not change layout and does not touch blocking, NFC, cooldown, Emergency Access or store code.
 
@@ -54,7 +55,7 @@ The probe has no visible UI, does not change layout and does not touch blocking,
 
 ### Review screen
 
-Settings gains a **Fold log (experiment)** row, shown only when `#available(iOS 27.1, *)` and the hinge value has been non-nil at least once on this device. On non-Duo iPhones nothing appears.
+Settings gains a **Fold log (experiment)** section with the **Log fold state** switch (off by default) and a link to the log. It is shown only once the hinge value has been non-nil on this device (or the log already has data), so non-Duo iPhones show nothing.
 
 The screen shows, for a chosen day (default today):
 
@@ -72,7 +73,9 @@ The summary is a pure function from `[FoldSample]` to `FoldDaySummary` in its ow
 
 - Samples sort by timestamp; equal timestamps keep insertion order.
 - An observed span runs from a sample with `scenePhase == active` to the next sample. It counts toward that sample's `display` unless the next sample is `appBackground`, in which case it counts only up to that sample's timestamp.
-- From `appBackground` to the next `appActive` is not observed.
+- From `appBackground` or `logDisabled` to the next sample is not observed.
+- A span that ends at an `appActive` sample is not observed: Tyri left without a background sample (killed, crashed or relaunched).
+- A display change across a not-observed span is a change while away, when the later sample is in the foreground.
 - A `display` of `unknown` adds to Not observed, not to inner or outer.
 - Spans crossing midnight are split at local midnight.
 - An observed fold is consecutive active samples whose display differs (`outer`↔`inner`). `partiallyOpen` and `fullyOpen` are both inner and are not a fold.
@@ -96,8 +99,8 @@ Blocking, NFC, cooldowns, breaks, Emergency Access, vacation mode, schedules, us
 
 The logger ships in an internal TestFlight candidate after the PR is approved and merged. A follow-up task removes the logger and its file before the next App Store submission, or replaces it with product work if the decision is go.
 
-## Questions for Amit
+## Decisions (Amit, 2026-11-28)
 
-1. **Approve this spec?** Recommended: yes, as written.
-2. **Release visibility.** TestFlight builds are Release builds, so the Settings row is in any build cut from `main` while the code is there. Recommended: keep it visible only on Duo hardware, labeled "experiment", and remove it with the follow-up task before the next App Store submission. The alternative, a separate TestFlight build from an unmerged branch, would bypass the approved-`main` delivery path.
-3. **Widget.** Recommended: accept the documentation finding and skip the widget. The alternative is a throwaway spike branch to confirm empirically.
+1. Spec approved.
+2. Skip the widget.
+3. Amit enables the experiment himself: logging is off by default behind the Settings switch, shown only on Duo hardware, and removed with the follow-up task before the next App Store submission.
