@@ -10,6 +10,8 @@ struct AdHocSession: Equatable {
     var id = UUID()
     var endsAt = Date().addingTimeInterval(600)
     var releaseAt: Date?
+    var shieldOwner: UUID? = nil
+    var shieldID: UUID { shieldOwner ?? id }
 }
 enum SharedDefaults {
     static let suite = UserDefaults(suiteName: "tyri-adhoc-presentation-\(UUID())")!

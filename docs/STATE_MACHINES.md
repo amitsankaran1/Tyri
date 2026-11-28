@@ -185,6 +185,8 @@ Source: [AdHocMonitoring](../Shared/AdHocMonitoring.swift), [AdHocManager](../Ty
 
 States: none; starting; active(id, snapshot, E); release waiting(R); release ready; recovery error; finished. The list is snapshotted, so later edits/deletion do not weaken it.
 
+Store ownership: new sessions write their shield to one shared owner (`AdHocSession.sharedShieldOwner`) instead of a fresh session UUID, so repeated sessions reuse the same named stores (chunk 0, further 50-token app/web chunks, categories) under Apple's per-app store limit. Sessions saved before `shieldOwner` existed decode nil and keep and clear their own per-session stores. Lists over 50 individual apps or web tokens show a size warning in the list editor and the session sheet, and diagnostics include the temporary owner's last audit, live store readback and shield error (TSK-161).
+
 Invariants: only one session; 15–1440 minutes; nonempty targets; background expiry registration must succeed before initial shielding; finish acts only on matching ID; deadline repair cannot extend duration; waiting five minutes does not itself release. Error state must not claim successful protection.
 
 | Event | Transition |

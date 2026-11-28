@@ -14,7 +14,7 @@ final class AdHocManager: ObservableObject {
     }
     private static func error(for session: AdHocSession?) -> String? {
         guard let session else { return nil }
-        return SharedDefaults.suite.string(forKey: SharedDefaults.Keys.shieldError(blockID: session.id))
+        return SharedDefaults.suite.string(forKey: SharedDefaults.Keys.shieldError(blockID: session.shieldID))
             ?? SharedDefaults.suite.string(forKey: SharedDefaults.Keys.usageLockError(blockID: session.id))
     }
     func refresh(reconcile: Bool = true) {

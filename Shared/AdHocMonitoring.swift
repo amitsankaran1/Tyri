@@ -10,6 +10,16 @@ struct AdHocSession: Codable, Identifiable, Equatable {
     let endsAt: Date
     var releaseAt: Date? = nil
     var registered: Bool? = nil // nil decodes existing, already-started sessions
+    /// ManagedSettingsStore owner for this session's shield. Sessions saved before
+    /// this field existed decode nil and keep the stores named for their own id.
+    var shieldOwner: UUID? = nil
+
+    /// Every new session reuses one owner. A per-session id created two or three
+    /// new named stores (apps chunks plus categories) on every start, and an app
+    /// and its extensions can use at most 50 named stores. Only one temporary
+    /// session can exist at a time, so a shared owner never overlaps itself.
+    static let sharedShieldOwner = UUID(uuidString: "7AD40C11-5E55-4A0D-9B1E-0000000AD40C")!
+    var shieldID: UUID { shieldOwner ?? id }
 
     var tokens: BlockResolution.Tokens {
         BlockResolution.tokens(for: BlockRule(name: group.name, appGroupIDs: [group.id]), groups: [group])
@@ -44,7 +54,8 @@ enum AdHocMonitoring {
             throw SessionError.invalidDurationOrActive
         }
         let start = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970))
-        let item = AdHocSession(group: group, startedAt: start, endsAt: start.addingTimeInterval(Double(minutes * 60)), registered: false)
+        let item = AdHocSession(group: group, startedAt: start, endsAt: start.addingTimeInterval(Double(minutes * 60)),
+                                registered: false, shieldOwner: AdHocSession.sharedShieldOwner)
         guard !item.tokens.isEmpty || !item.tokens.domains.isEmpty else { throw SessionError.emptyList }
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -81,7 +92,7 @@ enum AdHocMonitoring {
             if result == .promoted || result == .alreadyAccepted {
                 item.registered = true
                 try? save(item)
-                if item.endsAt > Date() { BlockingActuator.apply(tokens: item.tokens, blockID: item.id) }
+                if item.endsAt > Date() { BlockingActuator.apply(tokens: item.tokens, blockID: item.shieldID) }
                 else { finish(id: item.id) }
             } else if result == .failed && item.registered == false {
                 finish(id: item.id)
@@ -97,7 +108,7 @@ enum AdHocMonitoring {
         guard let item = session else { return }
         if item.endsAt <= now { finish(id: item.id) }
         else {
-            if item.registered != false { BlockingActuator.apply(tokens: item.tokens, blockID: item.id) }
+            if item.registered != false { BlockingActuator.apply(tokens: item.tokens, blockID: item.shieldID) }
             EnforcementTransaction.afterUnlock(key: "repairAdHoc.\(item.id)") {
                 if !DeviceActivityCenter().activities.contains(activityName(item.id)) {
                     guard let reservation = EnforcementTransaction.beginEffect() else { return }
@@ -156,7 +167,7 @@ enum AdHocMonitoring {
         guard let transition = EnforcementTransaction.begin() else { return }
         defer { transition.finish() }
 
-        guard session?.id == id else { return }
+        guard let item = session, item.id == id else { return }
         let activity = activityName(id)
         MonitorRegistration.invalidate("adhoc.\(id.uuidString)", legacyName: "adhoc.\(id.uuidString)")
         SharedDefaults.suite.removeObject(forKey: SharedDefaults.Keys.adHocSession)
@@ -166,7 +177,7 @@ enum AdHocMonitoring {
                 DeviceActivityCenter().stopMonitoring([activity])
             }
         }
-        BlockingActuator.clearShields(blockID: id)
+        BlockingActuator.clearShields(blockID: item.shieldID)
     }
 
     enum SessionError: LocalizedError {

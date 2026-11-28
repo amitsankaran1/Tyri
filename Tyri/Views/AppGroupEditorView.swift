@@ -79,6 +79,12 @@ struct AppGroupEditorView: View {
             } header: {
                 Text("Apps")
             } footer: {
+                if let warning = BlockingActuator.capacityWarning(apps: selection.applicationTokens.count,
+                                                                  webDomains: selection.webDomainTokens.count) {
+                    Label(warning, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("list-size-warning")
+                }
                 if !selection.categoryTokens.isEmpty {
                     Text("Includes whole categories. Every app in those categories can be blocked, including apps installed later. Review the picker to change the selection.")
                 }

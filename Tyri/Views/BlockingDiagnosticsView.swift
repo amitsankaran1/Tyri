@@ -32,10 +32,12 @@ struct BlockingDiagnosticsView: View {
         refreshTask?.cancel()
         if report.isEmpty { report = "Checking Screen Time registrations…" }
         refreshTask = Task {
-            let native = await Task.detached {
+            let temporaryOwner = AdHocMonitoring.session?.shieldID ?? AdHocSession.sharedShieldOwner
+            let (native, temporaryReadback) = await Task.detached {
                 let center = DeviceActivityCenter()
                 let activities = center.activities
-                return Dictionary(uniqueKeysWithValues: activities.map { ($0.rawValue, center.events(for: $0).count) })
+                return (Dictionary(uniqueKeysWithValues: activities.map { ($0.rawValue, center.events(for: $0).count) }),
+                        BlockingActuator.audit(blockID: temporaryOwner))
             }.value
             guard !Task.isCancelled else { return }
             let info = Bundle.main.infoDictionary ?? [:]
@@ -51,10 +53,30 @@ struct BlockingDiagnosticsView: View {
                 lines.append("Screen Time is not authorized. Any matched readback below describes saved settings only; it does not establish protection.")
             }
             if let session = AdHocMonitoring.session {
+                let tokens = session.tokens
                 lines += ["Temporary session: \(session.id.uuidString.prefix(8)); registered: \(session.registered != false)",
                           "Temporary session deadline: \(session.endsAt)",
-                          "Temporary registration pending: \(MonitorRegistration.pending("adhoc.\(session.id.uuidString)") != nil)"]
+                          "Temporary registration pending: \(MonitorRegistration.pending("adhoc.\(session.id.uuidString)") != nil)",
+                          "Temporary targets: \(tokens.apps.count) apps, \(tokens.categories.count) categories, \(tokens.webDomains.count) web tokens, \(tokens.domains.count) typed domains",
+                          "Temporary shield owner: \(session.shieldID.uuidString.prefix(8))\(session.shieldOwner == nil ? " (legacy per-session)" : "")"]
+                if let warning = BlockingActuator.capacityWarning(apps: tokens.apps.count, webDomains: tokens.webDomains.count) {
+                    lines.append("Temporary size warning: \(warning)")
+                }
             } else { lines.append("Temporary session: none") }
+            // Kept after a session ends so a failure can still be inspected later.
+            let temporaryLabel = AdHocMonitoring.session == nil ? "Last temporary" : "Temporary"
+            lines += ["\(temporaryLabel) shield audit: \(SharedDefaults.suite.string(forKey: SharedDefaults.Keys.shieldAudit(blockID: temporaryOwner)) ?? "none")",
+                      "Temporary stores now: \(temporaryReadback)"]
+            if let value = SharedDefaults.suite.string(forKey: EnforcementDiagnostics.key("shield", temporaryOwner)) {
+                lines.append("\(temporaryLabel) shield write: \(value)")
+            }
+            if let error = SharedDefaults.suite.string(forKey: SharedDefaults.Keys.shieldError(blockID: temporaryOwner)) {
+                lines.append("Temporary shield error: \(error)")
+            }
+            if let session = AdHocMonitoring.session,
+               let error = SharedDefaults.suite.string(forKey: SharedDefaults.Keys.usageLockError(blockID: session.id)) {
+                lines.append("Temporary session error: \(error)")
+            }
             for block in blocks {
                 let tokens = BlockResolution.tokens(for: block, groups: groups)
                 let activity = UsageMonitoring.usageActivityName(for: block.id)

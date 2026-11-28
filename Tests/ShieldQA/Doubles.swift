@@ -222,6 +222,37 @@ enum BreakMonitoring {static func resetAllowance(blockID:UUID, stopMonitoring:Bo
   BlockingActuator.clearShields(blockID: crashedID)
   check(SharedDefaults.suite.data(forKey: "shieldIntent.v1." + crashedID.uuidString) == nil,
         "successful deleted-owner clear compacts tombstone after all writers finish")
+  // TSK-161: a 52-app, app-only temporary session beside another active block.
+  let temporary=UUID(),evening=UUID()
+  BlockingActuator.apply(tokens:.init(apps:Set(5000..<5006)),blockID:evening)
+  let storesBefore=Set(ManagedSettingsStore.saved.keys)
+  BlockingActuator.apply(tokens:.init(apps:Set(0..<52)),blockID:temporary)
+  let first=ManagedSettingsStore(named:BlockingActuator.appsStoreName(for:temporary)).shield.applications ?? []
+  let second=ManagedSettingsStore(named:BlockingActuator.appsStoreName(for:temporary,chunk:1)).shield.applications ?? []
+  check(first.count==50 && second.count==2 && first.union(second)==Set(0..<52),
+        "52 app-only tokens split 50 + 2 across the temporary owner's stores")
+  let temporaryAudit=SharedDefaults.suite.string(forKey:SharedDefaults.Keys.shieldAudit(blockID:temporary)) ?? ""
+  check(temporaryAudit.hasPrefix("chunk0 apps 50/50 web 0/0 · chunk1 apps 2/2 web 0/0 · cats 0/0"),
+        "52-app temporary audit records both chunks and no categories: \(temporaryAudit)")
+  check(SharedDefaults.suite.string(forKey:SharedDefaults.Keys.shieldError(blockID:temporary))==nil,
+        "matched 52-app temporary write reports no shield error")
+  check(SharedDefaults.suite.integer(forKey:SharedDefaults.Keys.shieldChunkCount(blockID:temporary))==2,
+        "52-app temporary write records two chunks for later clearing")
+  check(ManagedSettingsStore(named:BlockingActuator.appsStoreName(for:evening)).shield.applications==Set(5000..<5006),
+        "temporary chunked write leaves another active block's 6 apps intact")
+  BlockingActuator.clearShields(blockID:temporary)
+  check(ManagedSettingsStore(named:BlockingActuator.appsStoreName(for:temporary,chunk:1)).shield.applications==nil
+        && ManagedSettingsStore(named:BlockingActuator.appsStoreName(for:temporary)).shield.applications==nil,
+        "ending the temporary session clears both chunks")
+  let afterFirstSession=Set(ManagedSettingsStore.saved.keys)
+  BlockingActuator.apply(tokens:.init(apps:Set(100..<152)),blockID:temporary)
+  check(Set(ManagedSettingsStore.saved.keys)==afterFirstSession && afterFirstSession.subtracting(storesBefore).count==3,
+        "a repeated session on the shared owner reuses the same three named stores")
+  BlockingActuator.clearShields(blockID:temporary)
+  check(BlockingActuator.capacityWarning(apps:50,webDomains:50)==nil,"50 apps and 50 web tokens need no size warning")
+  check(BlockingActuator.capacityWarning(apps:52,webDomains:0)==BlockingActuator.multiStoreMessage,"52 apps warn before relying on split stores")
+  check(BlockingActuator.capacityWarning(apps:0,webDomains:51)==BlockingActuator.multiStoreMessage,"51 web tokens warn before relying on split stores")
+  check(BlockingActuator.capacityWarning(apps:401,webDomains:0)==BlockingActuator.tooLargeMessage,"over 400 apps keeps the too-large message")
   precondition(failed == 0, "Shield regressions")
   print("RESULT: \(passed) passed, \(failed) failed — production actuator with deterministic settings double")
  }

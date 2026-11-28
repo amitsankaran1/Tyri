@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import FamilyControls
 
 struct AdHocBlockView: View {
     @Environment(\.dismiss) private var dismiss
@@ -23,6 +24,11 @@ struct AdHocBlockView: View {
                         .foregroundStyle(BlockStatusPresentation.canDisplayActivity ? Color.red : Color.secondary)
                     }
                     Text(session.group.name).font(.headline)
+                    if let warning = Self.sizeWarning(session.group) {
+                        Label(warning, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                            .accessibilityIdentifier("temporary-session-size-warning")
+                    }
                     Text("Session ends at \(session.endsAt.formatted(date: .omitted, time: .shortened))")
                     Text(session.endsAt, style: .timer).monospacedDigit()
                 }
@@ -62,6 +68,11 @@ struct AdHocBlockView: View {
                             ForEach(groups.groups) { group in Text(group.name).tag(Optional(group.id)) }
                         }
                         .accessibilityIdentifier("ad-hoc-list")
+                        if let groupID, let group = groups.group(id: groupID), let warning = Self.sizeWarning(group) {
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                                .accessibilityIdentifier("ad-hoc-list-size-warning")
+                        }
                     }
                 }
                 Section("Duration") {
@@ -106,5 +117,10 @@ struct AdHocBlockView: View {
             #endif
         }
         .onReceive(timer) { _ in manager.refresh(reconcile: false) }
+    }
+
+    private static func sizeWarning(_ group: AppGroup) -> String? {
+        BlockingActuator.capacityWarning(apps: group.selection.applicationTokens.count,
+                                         webDomains: group.selection.webDomainTokens.count)
     }
 }

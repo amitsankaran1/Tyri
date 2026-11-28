@@ -418,7 +418,7 @@ final class ForegroundRecovery: ObservableObject {
         // even when unrelated configuration cannot be decoded.
         defer { BlockingActuator.replayPending() }
         if let session = AdHocMonitoring.session, session.registered != false {
-            BlockingActuator.apply(tokens: session.tokens, blockID: session.id)
+            BlockingActuator.apply(tokens: session.tokens, blockID: session.shieldID)
         }
         guard let blocks = BlockResolution.loadBlocks() else { return changed }
         for block in blocks {
