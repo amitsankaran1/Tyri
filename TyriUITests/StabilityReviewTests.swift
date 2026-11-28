@@ -114,6 +114,21 @@ import XCTest
         XCTAssertTrue(report.label.contains("Screen Time is not authorized"))
         capture("expanded-diagnostics-fixture")
     }
+    func testTemporarySessionShieldDiagnostics() {
+        launch("adhoc-error")
+        app.buttons["Settings"].firstMatch.tap()
+        let diagnostics = app.buttons["Blocking diagnostics"]
+        scroll(diagnostics); diagnostics.tap()
+        let report = app.staticTexts["blocking-diagnostics-report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10))
+        let ready = NSPredicate(format: "label CONTAINS %@", "Temporary stores now:")
+        expectation(for: ready, evaluatedWith: report)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(report.label.contains("Temporary targets:"))
+        XCTAssertTrue(report.label.contains("Temporary shield audit:"))
+        XCTAssertTrue(report.label.contains("Temporary shield error: This block has no apps or websites to block."))
+        capture("temporary-session-shield-diagnostics-fixture")
+    }
     func testScheduledManualDeadlineAndStop() {
         launch("scheduled-manual")
         let work = app.buttons["open-block-Work focus"]

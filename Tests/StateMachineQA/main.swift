@@ -6,6 +6,12 @@ import Foundation
   let now=Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970) + 0.75)
   try AdHocMonitoring.start(group:AppGroup(),minutes:30,now:now)
   let session=AdHocMonitoring.session!
+  check(session.shieldID==AdHocSession.sharedShieldOwner && State.shields==[AdHocSession.sharedShieldOwner],
+        "TSK-161 new temporary session shields the shared owner, not a new per-session store set")
+  var legacyJSON=try JSONSerialization.jsonObject(with:JSONEncoder().encode(session)) as! [String:Any]
+  legacyJSON.removeValue(forKey:"shieldOwner")
+  let legacy=try JSONDecoder().decode(AdHocSession.self,from:JSONSerialization.data(withJSONObject:legacyJSON))
+  check(legacy.shieldOwner==nil && legacy.shieldID==session.id,"TSK-161 session saved before upgrade keeps its own store owner")
   DeviceActivityCenter().stopMonitoring([AdHocMonitoring.activityName(session.id)])
   AdHocMonitoring.reconcile(now:now.addingTimeInterval(60))
   check(DeviceActivityCenter().activities.contains(AdHocMonitoring.activityName(session.id)),"SM-03 temporary session repairs lost expiry registration")
@@ -17,6 +23,11 @@ import Foundation
   }
   check(temporaryWarning==session.endsAt,"SM-03 fractional-time temporary repair warning is exactly at deadline")
   AdHocMonitoring.finish(id:session.id)
+  check(State.shields.isEmpty,"TSK-161 finishing a temporary session clears the shared owner")
+  try AdHocMonitoring.save(legacy)
+  State.shields=[legacy.id]
+  AdHocMonitoring.finish(id:legacy.id)
+  check(AdHocMonitoring.session==nil && State.shields.isEmpty,"TSK-161 finishing a legacy session clears its own per-session stores")
   // OS registration may overlap cancellation/expiry in the other process.
   DeviceActivityCenter.onStart={if let item=AdHocMonitoring.session {AdHocMonitoring.finish(id:item.id)}}
   do { try AdHocMonitoring.start(group:AppGroup(),minutes:30,now:now) } catch {}
@@ -54,7 +65,7 @@ import Foundation
   DeviceActivityCenter().stopMonitoring([AdHocMonitoring.activityName(removed.id)])
   DeviceActivityCenter.onStart = { AdHocMonitoring.finish(id:removed.id) }
   AdHocMonitoring.reconcile(now:now)
-  check(AdHocMonitoring.session == nil && !State.shields.contains(removed.id),
+  check(AdHocMonitoring.session == nil && !State.shields.contains(removed.shieldID),
         "late temporary repair cannot restore a deleted owner's shield")
   // Retrying a break request cannot extend the one-break-per-activation allowance.
   let tag=UUID();BlockResolution.blocks[tag]=BlockRule(id:tag,type:.tag,isEnabled:true)

@@ -268,6 +268,19 @@ enum BlockingActuator {
     /// and its extensions at 50 stores total, so blocks can't grow stores unbounded.
     static let maxChunksPerBlock = 8
 
+    static let tooLargeMessage = "This selection is too large to block completely. Reduce the number of selected apps or websites."
+    static let multiStoreMessage = "More than 50 individually selected apps or websites must be split across several Screen Time settings, and iOS may not block all of them. Prefer whole categories, and after starting a block, open a selected app to confirm it is blocked."
+
+    /// User-facing caution for a selection that cannot fit in one store. Settings
+    /// readback can match while iOS still fails to enforce a split selection, so
+    /// the list and session screens say so before a block relies on it.
+    static func capacityWarning(apps: Int, webDomains: Int) -> String? {
+        let limit = maxChunksPerBlock * tokensPerStore
+        if apps > limit || webDomains > limit { return tooLargeMessage }
+        if apps > tokensPerStore || webDomains > tokensPerStore { return multiStoreMessage }
+        return nil
+    }
+
     /// Apply token sets across the block's physical stores. iOS unions shields across
     /// stores; setting `shield.applications` and `shield.applicationCategories =
     /// .specific(...)` on the *same* store has been observed to drop the
@@ -335,7 +348,7 @@ enum BlockingActuator {
         guard let (matched, audit) = auditApply(blockID: blockID, appChunks: appChunks, webChunks: webChunks,
                    expectedCategories: includeCategories ? tokens.categories : [], expectedDomains: tokens.domains) else { return nil }
         let error: String? = empty ? "This block has no apps or websites to block. Check its lists."
-            : overCapacity ? "This selection is too large to block completely. Reduce the number of selected apps or websites."
+            : overCapacity ? tooLargeMessage
             : !matched ? "iOS did not retain all blocking settings. Check Screen Time access and reselect the affected apps."
             : nil
         return (matched, newCount, audit, error)

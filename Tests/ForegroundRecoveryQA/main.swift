@@ -319,7 +319,7 @@ extension BlockingSchedule {
         let session = AdHocMonitoring.session!
         let pendingSession = MonitorRegistration.pending("adhoc.\(session.id)")!
         TyriMonitorExtension().intervalDidStart(for: DeviceActivityName(rawValue: pendingSession.name))
-        precondition(AdHocMonitoring.session?.registered == true && State.shields.contains(session.id),
+        precondition(AdHocMonitoring.session?.registered == true && State.shields.contains(session.shieldID),
                      "Early native callback left temporary state and protection inconsistent")
         Probe.release.signal()
         try await temporary.value

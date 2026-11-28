@@ -109,7 +109,7 @@ enum TestHarness {
                 if scenario == "adhoc-error" {
                     SharedDefaults.suite.set(
                         "This block has no apps or websites to block. Check its lists.",
-                        forKey: SharedDefaults.Keys.shieldError(blockID: item.id)
+                        forKey: SharedDefaults.Keys.shieldError(blockID: item.shieldID)
                     )
                 }
                 AdHocManager.shared.refresh()
