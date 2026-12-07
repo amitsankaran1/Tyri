@@ -52,6 +52,10 @@ struct SettingsView: View {
                     Text("Complete the passage to clear current blocks without your tag. Schedules and usage limits can activate again.")
                 }
             }
+            Section {
+                LabeledContent("Version", value: version)
+                NavigationLink("Blocking diagnostics") { BlockingDiagnosticsView() }
+            }
             if feedback.isAvailable {
                 Section {
                     NavigationLink { FeedbackSettingsView() } label: {
@@ -61,10 +65,6 @@ struct SettingsView: View {
                 } footer: {
                     Text("Connect Notion so the bug button can file tickets with screenshots to the Tyri Backlog.")
                 }
-            }
-            Section {
-                LabeledContent("Version", value: version)
-                NavigationLink("Blocking diagnostics") { BlockingDiagnosticsView() }
             }
             #if DEBUG
             Section("Developer") {
