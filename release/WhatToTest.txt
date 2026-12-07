@@ -1,7 +1,7 @@
-2.4 (7) — Actionable blocking warnings
+2.4 — Report problems from TestFlight
 
-Blocks that need attention now appear in a dedicated section near the top of Focus. Open the named block for a What to do section with cause-specific instructions, direct links to its app lists, Retry blocking, Screen Time settings and diagnostics. Schedule, automatic-end and usage-tracking errors are included. Retrying preserves healthy usage allowances.
+A ladybug "Report a problem" button now sits at the top left of Focus and Lists in TestFlight builds. It captures the current screen, then lets you replace or remove the screenshot, add a title and details, and choose whether work should start immediately (Backlog status Next) or wait for triage (Inbox).
 
-Please check the block that previously showed Needs attention without instructions. Follow its recovery steps and confirm whether blocking or tracking resumes. If the warning persists, open Blocking diagnostics from the same screen and share the report with the iOS version and affected block/app names.
+Before the first report, open Settings → Tester feedback and save a Notion integration token that has access to the Tyri Backlog. The token is stored only in this iPhone's Keychain. Please file one test report with "Start work immediately" on and one with it off, and confirm both appear in the Tyri Backlog with the screenshot and build line.
 
-This build retains the state-machine reliability fixes from 2.4 (6). Real-device Screen Time enforcement still requires acceptance testing. AI/NL features remain deferred.
+This build also includes vacation mode and the temporary-session shielding fix for large app lists. Real-device Screen Time enforcement still requires acceptance testing. AI/NL features remain deferred.

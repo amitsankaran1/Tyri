@@ -129,6 +129,7 @@ struct HomeView: View {
                     .disabled(blockStore.loadError != nil || groupStore.loadError != nil)
                 }
             }
+            .feedbackToolbar()
             .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 420)
         } detail: {
             if let selectedID, blockStore.block(id: selectedID) != nil {

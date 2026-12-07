@@ -45,8 +45,18 @@ import XCTest
         let name = app.textFields["Block name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
-        let text = name.value as? String ?? ""
-        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        // Under Xcode Cloud load a single burst of deletes can leave characters behind (TYR-47).
+        // Keep clearing until the field shows only its placeholder, then require both Saves disabled.
+        for _ in 0..<4 {
+            let text = name.value as? String ?? ""
+            if text.isEmpty || text == name.placeholderValue { break }
+            name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        }
+        let current = name.value as? String ?? ""
+        XCTAssertTrue(current.isEmpty || current == name.placeholderValue, "Block name cleared, got \(current)")
+        let disabled = expectation(for: NSPredicate(format: "isEnabled == false"),
+                                   evaluatedWith: app.buttons["save-block-toolbar"])
+        wait(for: [disabled], timeout: 5)
         XCTAssertFalse(app.buttons["save-block-toolbar"].isEnabled)
         capture("blank-name-toolbar-save-disabled-fixture")
         for _ in 0..<9 where !app.buttons["save-block"].isHittable { app.swipeUp() }
