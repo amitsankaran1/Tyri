@@ -6,10 +6,10 @@ Manage this setup with `asc` (App Store Connect CLI), not Xcode window automatio
 
 - App: `6757515805`; cloud product: `4b792aee-e88d-4d54-b834-3b7837a7cd28`.
 - Repository: `3111bb30-22b7-4250-9b13-9160d3dd6233` (`amitsankaran1/Tyri`).
-- PR checks: `87b4c157-9dd9-4050-9f74-85811fc950ce`.
-- Internal candidate: `37dfe861-29f0-4013-bc1c-5dc29544d23d`.
-- Existing internal group: `ef128175-ca20-4e29-8e04-b0d222463e8d` (`Amit Internal`).
-- Original Default workflow: `F80F0303-E001-4811-A15A-E721A7561AD5`.
+- PR checks: `87b4c157-9dd9-4050-9f74-85811fc950ce` (`Tyri PR checks`).
+- Internal candidate / release workflow: `37dfe861-29f0-4013-bc1c-5dc29544d23d` (`Default`).
+- Internal TestFlight group: `ef128175-ca20-4e29-8e04-b0d222463e8d` (`Dev`, formerly `Amit Internal`).
+- External TestFlight group (manual promotion only, never targeted by CI): `064feeb3-c339-4cb1-be3c-6392094757b0` (`Tyri Beta`).
 
 The PR-check workflow pins Xcode 27.2 (27B52) and macOS 27.2.1 (26B131), verified against Apple’s supported combinations on November 19, 2026. The original macOS 27.2 (26B123) pin was retired. The internal-candidate payload retains its original pin and needs an availability check before its next run. The test destination is iPhone 18 Pro / iOS 27.2. Update pins deliberately when Apple retires a toolchain; verify the available versions first.
 
@@ -49,7 +49,6 @@ asc --profile 'Tyri automation' xcode-cloud artifacts list --run-id RUN_ID
 
 Inspect the existing run before retrying. A successful PR build does not authorize a merge or establish physical enforcement. After an approved main merge, the candidate must pass checks, archive/sign, process successfully in Apple and become available to the existing internal group. Record source SHA, run ID, version/build and group availability in the task. An uncertain upload must be reconciled before a replacement attempt.
 
-The remote request/receipt adapter is documented in docs/testflight-agent-command.md.
 Apply internal-candidate.immutable-source.patch.json as a complete start-condition
 set: automatic app-changing main, manual main, and manual protected candidate tags.
 Apple's public update replaces the start-condition set, so a manual-only patch
