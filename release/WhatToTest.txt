@@ -1,7 +1,3 @@
-2.4 — Report problems from TestFlight
-
-A ladybug "Report a problem" button now sits at the top left of Focus and Lists in TestFlight builds. It captures the current screen, then lets you replace or remove the screenshot, add a title and details, and choose whether work should start immediately (Backlog status Next) or wait for triage (Inbox).
-
-Before the first report, open Settings → Tester feedback and save a Notion integration token that has access to the Tyri Backlog. The token is stored only in this iPhone's Keychain. Please file one test report with "Start work immediately" on and one with it off, and confirm both appear in the Tyri Backlog with the screenshot and build line.
-
-This build also includes vacation mode and the temporary-session shielding fix for large app lists. Real-device Screen Time enforcement still requires acceptance testing. AI/NL features remain deferred.
+# Optional TestFlight "What to Test" notes.
+# Keep uncommented lines brief and specific to the current build.
+# Leave commented out to auto-generate concise notes from recent commits.
