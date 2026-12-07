@@ -35,6 +35,7 @@ For changed UI, inspect screenshots and save captioned evidence in the Notion Do
 - [Agent workflow](docs/agent-workflow.md) and [state machines](docs/STATE_MACHINES.md)
 - [iOS checks and internal TestFlight delivery](docs/ios-delivery.md)
 - [Build requests and receipts](docs/testflight-agent-command.md)
+- [TestFlight tester tickets and local pickup](docs/testflight-feedback.md)
 - [Device acceptance checklist](release/WhatToTest.txt)
 - [Tyri overview](https://app.notion.com/p/2e616e0e0e3a80148841ff8ca2cb3647) and [Builds & Tests](https://app.notion.com/p/41d16e0e0e3a81e7a35af19f0fa12c05)
 

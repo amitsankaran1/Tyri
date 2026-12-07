@@ -54,6 +54,7 @@ struct AppGroupListView: View {
                         .disabled(groups.loadError != nil || blocks.loadError != nil)
                 }
             }
+            .feedbackToolbar()
             .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 420)
         } detail: {
             if let selectedID, groups.group(id: selectedID) != nil {

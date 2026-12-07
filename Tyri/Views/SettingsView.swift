@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var config = AppConfigurationStore.shared
     @StateObject private var screenTime = ScreenTimeManager.shared
+    @StateObject private var feedback = FeedbackAvailability.shared
     @State private var requesting = false
     @State private var authorizationError: String?
     @State private var showChallenge = false
@@ -49,6 +50,16 @@ struct SettingsView: View {
                     }
                 } header: { Text("Emergency Access") } footer: {
                     Text("Complete the passage to clear current blocks without your tag. Schedules and usage limits can activate again.")
+                }
+            }
+            if feedback.isAvailable {
+                Section {
+                    NavigationLink { FeedbackSettingsView() } label: {
+                        Label("Tester feedback", systemImage: "ladybug")
+                    }
+                    .accessibilityIdentifier("tester-feedback-settings")
+                } footer: {
+                    Text("Connect Notion so the bug button can file tickets with screenshots to the Tyri Backlog.")
                 }
             }
             Section {
