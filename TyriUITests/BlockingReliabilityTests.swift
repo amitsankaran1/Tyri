@@ -144,7 +144,9 @@ import XCTest
     }
     func testDiagnosticsAvailableWithoutDebugMenu() {
         app.buttons["Settings"].tap()
-        app.buttons["Blocking diagnostics"].tap()
+        let diagnostics = app.buttons["Blocking diagnostics"]
+        for _ in 0..<5 where !diagnostics.isHittable { app.swipeUp() }
+        diagnostics.tap()
         let report=app.staticTexts["blocking-diagnostics-report"]
         XCTAssertTrue(report.waitForExistence(timeout: 5))
         XCTAssertTrue(report.label.contains("Authorization:"))
