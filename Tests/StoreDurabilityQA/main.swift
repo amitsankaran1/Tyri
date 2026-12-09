@@ -11,6 +11,11 @@ enum SharedDefaults {
   static func cooldownEnd(blockID: UUID) -> String { "cooldown.\(blockID)" }
   static func cooldownActivation(blockID: UUID) -> String { "cooldownActivation.\(blockID)" }
   static func running(blockID: UUID) -> String { "running.\(blockID)" }
+  static func scheduleWindowStart(blockID: UUID) -> String { "window.\(blockID)" }
+  static func scheduleReleasedUntil(blockID: UUID) -> String { "released.\(blockID)" }
+  static func scheduleSuppressedUntil(blockID: UUID) -> String { "suppressed.\(blockID)" }
+  static func scheduleReleaseReason(blockID: UUID) -> String { "releaseReason.\(blockID)" }
+  static func locationError(blockID: UUID) -> String { "locationError.\(blockID)" }
   static func usageLockEnd(blockID: UUID) -> String { "lock.\(blockID)" }
   static func usageError(blockID: UUID) -> String { "error.\(blockID)" }
   static func usageLockError(blockID: UUID) -> String { "lockerror.\(blockID)" }

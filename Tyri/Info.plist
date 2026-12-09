@@ -6,5 +6,9 @@
 	<false/>
 	<key>NFCReaderUsageDescription</key>
 	<string>Tyri uses NFC tags to toggle app blocking on and off. Scan your registered NFC tag to control which apps are blocked.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tyri uses your location to set saved places and check whether you are at a place for location-based block rules.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Tyri uses Always location access to detect when you leave or arrive at a saved place in the background so location-based blocks can end automatically.</string>
 </dict>
 </plist>

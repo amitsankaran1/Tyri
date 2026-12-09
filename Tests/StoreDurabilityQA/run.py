@@ -3,7 +3,7 @@ import subprocess, tempfile, os
 root = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory(prefix="tyri-store-durability-") as d:
     d = Path(d)
-    files = [Path(__file__).with_name("main.swift"), root / "Shared/BlockingSchedule.swift"]
+    files = [Path(__file__).with_name("main.swift"), root / "Shared/BlockingSchedule.swift", root / "Shared/BlockCondition.swift"]
     rule = d / "BlockRule.swift"
     rule.write_text((root / "Shared/BlockRule.swift").read_text().replace("import FamilyControls", ""))
     files.append(rule)

@@ -52,6 +52,8 @@ final class ForegroundRecovery: ObservableObject {
         guard !effects.isEmpty else { return }
         let commandID = UUID()
         commands.insert(commandID)
+        BlockingActuator.setEffectsEnabled(true)
+        EnforcementTransaction.setEffectsEnabled(true)
         let end = beginBackgroundWork()
         Task {
             await Task.detached {
@@ -70,6 +72,8 @@ final class ForegroundRecovery: ObservableObject {
     func command<T: Sendable>(_ operation: @escaping @Sendable () throws -> T) async throws -> T {
         let commandID = UUID()
         commands.insert(commandID)
+        BlockingActuator.setEffectsEnabled(true)
+        EnforcementTransaction.setEffectsEnabled(true)
         let end = beginBackgroundWork()
         defer {
             commands.remove(commandID)

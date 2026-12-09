@@ -7,11 +7,25 @@ struct BlockRecoverySection: View {
     var onRetry: () -> Void
     var openSettings: () -> Void
     @StateObject private var groups = AppGroupStore.shared
+    @StateObject private var locationMonitor = LocationMonitorManager.shared
+
+    private var needsLocationAccess: Bool {
+        block.hasLocationConditions && (
+            !locationMonitor.hasAlwaysPreciseLocation
+            || LocationPresenceStore.locationError(for: block.id) != nil
+        )
+    }
 
     private var lists: [AppGroup] { groups.groups.filter { block.appGroupIDs.contains($0.id) } }
     private var instructions: String {
         if !BlockStatusPresentation.canDisplayActivity {
             return "Open Screen Time settings below, tap Allow Screen Time access, then return to this block."
+        }
+        if needsLocationAccess {
+            if let error = LocationPresenceStore.locationError(for: block.id) {
+                return error
+            }
+            return "Allow Always and Precise Location in Settings so Tyri can detect when you leave or arrive at a saved place in the background."
         }
         if lists.isEmpty {
             return "Select an app list under App lists below, then tap Save block. If you don't have a list yet, create one in the Lists tab."
@@ -44,6 +58,12 @@ struct BlockRecoverySection: View {
                     onRetry()
                 }
                 .accessibilityIdentifier("retry-blocking")
+            }
+            if needsLocationAccess {
+                Button("Allow Location access") {
+                    locationMonitor.requestAccess()
+                }
+                .accessibilityIdentifier("allow-location-access")
             }
             Button("Screen Time settings", action: openSettings)
             NavigationLink("Blocking diagnostics") { BlockingDiagnosticsView() }

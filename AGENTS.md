@@ -8,4 +8,4 @@ Preserve app `name.amitsankaran.Block`, monitor `name.amitsankaran.Block.BlockMo
 
 Inspect screenshots of changed UI flows and save captioned evidence in the Notion Docs database with a link to Tyri. Link that document from the existing task or Builds & Tests record. Label fixtures and simulator limitations. Physical NFC, Screen Time enforcement and background timing require device acceptance.
 
-Use the established internal TestFlight workflow and existing task/run identities. Follow `docs/ios-delivery.md` and `docs/testflight-agent-command.md`. Merges require Amit’s approval of the named revision. Record code, implementation plans and executable runbooks in the repository.
+Use the established internal TestFlight workflow and existing task/run identities. Follow `docs/ios-delivery.md`. Keep TestFlight release notes (`release/WhatToTest.txt` and generated `TestFlight/WhatToTest.en-US.txt`) always clear and succinct — short, plain, user-facing bullets with no boilerplate or stale notes from older builds. Merges require Amit’s approval of the named revision. Record code, implementation plans and executable runbooks in the repository.

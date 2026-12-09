@@ -6,7 +6,16 @@ struct QASchedule {
 extension BlockRule {
  mutating func startManualSchedule(until end: Date) { isEnabled = true }
 }
-struct BlockRule { var id=UUID();var name="Timer";var type:BlockType = .timer;var appGroupIDs:[UUID]=[UUID()];var cooldownMinutes=5;var breakMinutes=0;var isEnabled=false;var schedule:QASchedule?=nil;var usageLimitMinutes:Int?=5;var usageLockMinutes=5 }
+enum ConditionCombinator { case all, any }
+enum LocationTrigger { case inside, outside, onExit, onEnter }
+enum BlockCondition: Equatable {
+ case location(placeID: UUID, trigger: LocationTrigger)
+ var placeID: UUID? { if case .location(let id, _) = self { return id }; return nil }
+ var locationTrigger: LocationTrigger? { if case .location(_, let t) = self { return t }; return nil }
+}
+class LocationMonitor { func syncMonitoredPlaces() {} }
+enum LocationPresenceStore { static func setLocationError(_ message: String?, for blockID: UUID) {} }
+struct BlockRule { var id=UUID();var name="Timer";var type:BlockType = .timer;var appGroupIDs:[UUID]=[UUID()];var cooldownMinutes=5;var breakMinutes=0;var isEnabled=false;var schedule:QASchedule?=nil;var startConditions:[BlockCondition]=[];var startCombinator:ConditionCombinator = .all;var endConditions:[BlockCondition]=[];var endCombinator:ConditionCombinator = .any;var usageLimitMinutes:Int?=5;var usageLockMinutes=5 }
 class Store {
  var value=BlockRule()
  func block(id:UUID)->BlockRule?{value}
@@ -60,10 +69,10 @@ enum BlockResolution {
 class GroupStore {var groups:[Int]=[]}
 class Probe {
  let groupStore=GroupStore();var validationError:String?
- let blockStore=Store(),screenTimeManager=Screen(),usageLimitManager=Usage(),schedulingManager=Scheduling()
+ let blockStore=Store(),screenTimeManager=Screen(),usageLimitManager=Usage(),schedulingManager=Scheduling(),locationMonitor=LocationMonitor()
  var screenTime:Screen{screenTimeManager};var usage:Usage{usageLimitManager};var scheduling:Scheduling{schedulingManager};let adHoc=AdHoc();let breaks=Breaks()
  var blockID:UUID{blockStore.value.id}
- var hasLoaded=true;var newBlock:BlockRule?=nil;var type:BlockType = .timer;var schedule:QASchedule?=nil;var usageLimitMinutes=5,usageLockMinutes=5,cooldownMinutes=5,breakMinutes=0;var groupIDs:Set<UUID>=[UUID()];var isEnabled=true;var name="Timer";var finished=false;var startScheduledBlock=false
+ var hasLoaded=true;var newBlock:BlockRule?=nil;var type:BlockType = .timer;var schedule:QASchedule?=nil;var endOnExitPlaceID:UUID?=nil;var startInsidePlaceID:UUID?=nil;var usageLimitMinutes=5,usageLockMinutes=5,cooldownMinutes=5,breakMinutes=0;var groupIDs:Set<UUID>=[UUID()];var isEnabled=true;var name="Timer";var finished=false;var startScheduledBlock=false
  func finish(){finished=true}
 }
 @main struct Tests {

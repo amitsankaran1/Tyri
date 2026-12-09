@@ -5,7 +5,7 @@ enum EnforcementDiagnostics {
     static let events = ["callback", "threshold", "registration", "shield", "recovery",
                          "registrationRequest", "registrationReturn", "publication", "expiry",
                          "usageRegistrationRequest", "usageRegistrationReturn", "usageObservation",
-                         "usageReplacement", "usageInterval"]
+                         "usageReplacement", "usageInterval", "locationExit"]
     static func key(_ event: String, _ blockID: UUID) -> String { "enforcementDiagnostic.\(blockID.uuidString).\(event)" }
     static func record(_ event: String, blockID: UUID, detail: String) {
         guard events.contains(event) else { return }

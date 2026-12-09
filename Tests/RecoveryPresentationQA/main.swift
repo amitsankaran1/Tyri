@@ -6,8 +6,14 @@ import Foundation
  var registeredUsageIDs:Set<UUID>=[]
 }
 struct Schedule {func activeWindow()->DateInterval?{nil};var summary="Schedule"}
-struct BlockRule {enum Kind{case timer,schedule,tag};var id=UUID();var type:Kind = .timer;var isEnabled=false;var manualScheduleEnd:Date?;var schedule:Schedule?;var usageLimitMinutes:Int?=30;var usageLockMinutes=180}
-enum SharedDefaults {static let suite=UserDefaults(suiteName:"tyri-status-\(UUID())")!;enum Keys{static func shieldError(blockID:UUID)->String{"shield.\(blockID)"};static func usageError(blockID:UUID)->String{"usage.\(blockID)"};static func usageLockError(blockID:UUID)->String{"lock.\(blockID)"}}}
+enum LocationTrigger { case inside, outside, onExit, onEnter }
+enum BlockCondition { case location(placeID: UUID, trigger: LocationTrigger) }
+struct SavedPlace { var id: UUID; var name: String }
+@MainActor class PlaceStore { static let shared = PlaceStore(); func place(id: UUID) -> SavedPlace? { nil } }
+@MainActor class LocationMonitorManager { static let shared = LocationMonitorManager(); var hasAlwaysPreciseLocation = true }
+enum LocationPresenceStore { static func locationError(for blockID: UUID) -> String? { nil } }
+struct BlockRule {enum Kind{case timer,schedule,tag};var id=UUID();var type:Kind = .timer;var isEnabled=false;var manualScheduleEnd:Date?;var schedule:Schedule?;var startConditions:[BlockCondition]=[];var endConditions:[BlockCondition]=[];var hasLocationConditions:Bool{!startConditions.isEmpty || !endConditions.isEmpty};var usageLimitMinutes:Int?=30;var usageLockMinutes=180}
+enum SharedDefaults {static let suite=UserDefaults(suiteName:"tyri-status-\(UUID())")!;enum Keys{static func shieldError(blockID:UUID)->String{"shield.\(blockID)"};static func usageError(blockID:UUID)->String{"usage.\(blockID)"};static func usageLockError(blockID:UUID)->String{"lock.\(blockID)"};static func scheduleReleasedUntil(blockID:UUID)->String{"release.\(blockID)"};static func scheduleReleaseReason(blockID:UUID)->String{"releaseReason.\(blockID)"};static func scheduleSuppressedUntil(blockID:UUID)->String{"suppress.\(blockID)"}}}
 @MainActor class ScreenTimeManager {enum Authorization {case approved,denied};static let shared=ScreenTimeManager();var authorizationStatus:Authorization = .approved;var active=false;func isBlockActive(_ b:BlockRule)->Bool{active}}
 @MainActor class SchedulingManager {static let shared=SchedulingManager();var registrationErrors:[UUID:String]=[:]}
 @MainActor class UsageLimitManager {static let shared=UsageLimitManager();func lockEnd(for id:UUID)->Date?{nil}}
