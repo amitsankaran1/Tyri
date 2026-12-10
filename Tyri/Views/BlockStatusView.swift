@@ -76,6 +76,11 @@ struct BlockStatusPresentation {
            let error = SharedDefaults.suite.string(forKey: SharedDefaults.Keys.usageError(blockID: block.id)) {
             return Self(state: .unavailable, detail: error.isEmpty ? "Usage tracking could not start. Follow the recovery steps below." : error)
         }
+        if block.type == .schedule,
+           let error = LocationPresenceStore.locationError(for: block.id),
+           !ScreenTimeManager.shared.isBlockActive(block) {
+            return Self(state: .unavailable, detail: error)
+        }
         if BreakMonitoring.isOnBreak(blockID: block.id) {
             return Self(state: .paused, detail: manualDetail ?? "Blocking resumes automatically.", end: BreakMonitoring.breakEnd(blockID: block.id))
         }
@@ -83,6 +88,18 @@ struct BlockStatusPresentation {
             let timedEnd = UsageLimitManager.shared.lockEnd(for: block.id) ?? block.schedule?.activeWindow()?.end
             let end = manualEnd ?? (manual ? nil : timedEnd)
             var detail = manualDetail ?? BlockingEndDescription.detail(timedEnd: timedEnd, manual: manual, tag: block.type == .tag)
+            if block.type == .schedule && !manual {
+                let exitNames = block.endConditions.compactMap { condition -> String? in
+                    guard case .location(let placeID, .onExit) = condition else { return nil }
+                    return PlaceStore.shared.place(id: placeID)?.name
+                }
+                if !exitNames.isEmpty {
+                    detail += " Or when leaving \(exitNames.joined(separator: ", "))."
+                }
+                if block.hasLocationConditions && !LocationMonitorManager.shared.hasAlwaysPreciseLocation {
+                    detail += " Allow Always Location in Settings for automatic exit."
+                }
+            }
             if VacationMode.pauses(block.id) {
                 detail += " Vacation pauses its automatic blocking after this ends."
             }
@@ -107,7 +124,37 @@ struct BlockStatusPresentation {
             }
             return Self(state: .tracking, detail: "Counts usage toward your next pause.", usedMinutes: UsageProgress.reported(blockID: block.id), limitMinutes: block.usageLimitMinutes)
         }
-        return Self(state: .off, detail: block.type == .tag ? "Start with your NFC tag" : block.schedule?.summary ?? "No schedule set")
+        if block.type == .schedule {
+            let suite = SharedDefaults.suite
+            if let released = suite.object(forKey: SharedDefaults.Keys.scheduleReleasedUntil(blockID: block.id)) as? Date,
+               released > Date(),
+               let reason = suite.string(forKey: SharedDefaults.Keys.scheduleReleaseReason(blockID: block.id)),
+               !reason.isEmpty {
+                return Self(state: .off, detail: "Ended early · \(reason)")
+            }
+            if let suppressed = suite.object(forKey: SharedDefaults.Keys.scheduleSuppressedUntil(blockID: block.id)) as? Date,
+               suppressed > Date() {
+                return Self(state: .off, detail: "Skipped this window · Start location condition not met")
+            }
+            if block.hasLocationConditions && !LocationMonitorManager.shared.hasAlwaysPreciseLocation {
+                return Self(state: .unavailable, detail: "Always Location access is required for this block's location rule.")
+            }
+        }
+        return Self(state: .off, detail: block.type == .tag ? "Start with your NFC tag" : scheduleSummary(for: block))
+    }
+
+    @MainActor
+    private static func scheduleSummary(for block: BlockRule) -> String {
+        guard let schedule = block.schedule else { return "No schedule set" }
+        var parts = [schedule.summary]
+        let exitNames = block.endConditions.compactMap { condition -> String? in
+            guard case .location(let placeID, .onExit) = condition else { return nil }
+            return PlaceStore.shared.place(id: placeID)?.name
+        }
+        if !exitNames.isEmpty {
+            parts.append("Ends on leaving \(exitNames.joined(separator: ", "))")
+        }
+        return parts.joined(separator: " · ")
     }
 
     #if DEBUG && targetEnvironment(simulator)

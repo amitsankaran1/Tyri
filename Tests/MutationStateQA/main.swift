@@ -3,7 +3,7 @@ enum BlockingActuator { static var persistedOwnerIDs: Set<UUID> = [] }
 struct Schedule {var active=true;func activeWindow()->DateInterval?{active ? DateInterval(start:Date(timeIntervalSince1970:0),duration:3600):nil}}
 enum VacationMode {static var paused:Set<UUID>=[];static func suppresses(_ id:UUID,windowStart:Date,at now:Date=Date())->Bool{paused.contains(id)}}
 struct BlockRule {enum Kind{case timer,schedule,tag};var id=UUID();var type:Kind = .timer;var appGroupIDs:[UUID]=[];var isEnabled=false;var schedule:Schedule?}
-enum SharedDefaults {static let suite=UserDefaults(suiteName:"tyri-mutation-\(UUID())")!;enum Keys{static func running(blockID:UUID)->String{"running.\(blockID)"};static func usageLockEnd(blockID:UUID)->String{"lock.\(blockID)"};static func scheduleReleasedUntil(blockID:UUID)->String{"release.\(blockID)"}}}
+enum SharedDefaults {static let suite=UserDefaults(suiteName:"tyri-mutation-\(UUID())")!;enum Keys{static func running(blockID:UUID)->String{"running.\(blockID)"};static func usageLockEnd(blockID:UUID)->String{"lock.\(blockID)"};static func scheduleReleasedUntil(blockID:UUID)->String{"release.\(blockID)"};static func scheduleSuppressedUntil(blockID:UUID)->String{"suppress.\(blockID)"}}}
 class BlockStore {
  static let shared=BlockStore();var loadError: String?;var blocks:[BlockRule]=[],persisted:[BlockRule]=[]
  func block(id:UUID)->BlockRule?{blocks.first{$0.id==id}}
@@ -27,7 +27,8 @@ class CooldownManager {static let shared=CooldownManager();func cancel(){}}
 enum AdHocMonitoring {struct Session{var id=UUID()};static var session:Session?;static func finish(id:UUID){session=nil}}
 class AdHocManager {static let shared=AdHocManager();func refresh(){}}
 class GroupEditor {var groupID=UUID();var activeReferencingBlocks:[BlockRule]=[];var showActiveDeleteAlert=false;let blockStore=BlockStore.shared,groupStore=GroupStore(),usageLimitManager=UsageLimitManager.shared;func finish(){}}
-class BlockEditor {var blockID=UUID();var showActiveDeleteAlert=false;let blockStore=BlockStore.shared,screenTimeManager=ScreenTimeManager.shared,schedulingManager=SchedulingManager.shared,usageLimitManager=UsageLimitManager.shared;func finish(){}}
+class LocationMonitor { func syncMonitoredPlaces() {} }
+class BlockEditor {var blockID=UUID();var showActiveDeleteAlert=false;let blockStore=BlockStore.shared,screenTimeManager=ScreenTimeManager.shared,schedulingManager=SchedulingManager.shared,usageLimitManager=UsageLimitManager.shared,locationMonitor=LocationMonitor();func finish(){}}
 @main struct Tests {
  static func main(){
   var failures=0

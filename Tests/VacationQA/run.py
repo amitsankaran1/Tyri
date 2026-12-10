@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="tyri-vacation-qa-") as d:
                 "Shared/ScheduleEnforcement.swift", "Shared/BlockResolution.swift", "Shared/BlockRule.swift", "Shared/AppGroup.swift",
                 "Shared/BlockingSchedule.swift", "Shared/BlockingActuator.swift", "Shared/MonitorLedger.swift",
                 "Shared/MonitorRegistration.swift", "Shared/EnforcementTransaction.swift", "Shared/SharedDefaults.swift",
-                "Shared/VacationMode.swift"]:
+                "Shared/VacationMode.swift", "Shared/SavedPlace.swift", "Shared/BlockCondition.swift", "Shared/LocationPresence.swift"]:
         s = (repo / rel).read_text()
         s = s.replace("nonisolated struct ", "struct ")
         if sys.platform == "linux": s = s.replace("import OSLog", "")

@@ -16,6 +16,8 @@ struct BlockEditorView: View {
 
     @StateObject private var blockStore = BlockStore.shared
     @StateObject private var groupStore = AppGroupStore.shared
+    @StateObject private var placeStore = PlaceStore.shared
+    @StateObject private var locationMonitor = LocationMonitorManager.shared
     @StateObject private var schedulingManager = SchedulingManager.shared
     @StateObject private var usageLimitManager = UsageLimitManager.shared
     @StateObject private var screenTimeManager = ScreenTimeManager.shared
@@ -29,6 +31,8 @@ struct BlockEditorView: View {
     @State private var type: BlockType = .schedule
     @State private var groupIDs: Set<UUID> = []
     @State private var schedule: BlockingSchedule?
+    @State private var endOnExitPlaceID: UUID?
+    @State private var startInsidePlaceID: UUID?
     @State private var cooldownMinutes = 5
     @State private var breakMinutes = 0
     @State private var usageLimitMinutes = 30
@@ -79,7 +83,8 @@ struct BlockEditorView: View {
             }
 
             if let block = storedBlock,
-                   [.setup, .unavailable].contains(BlockStatusPresentation.current(for: block).state) {
+                   ([.setup, .unavailable].contains(BlockStatusPresentation.current(for: block).state)
+                    || (block.hasLocationConditions && !locationMonitor.hasAlwaysPreciseLocation)) {
                 BlockRecoverySection(block: block, onRetry: { recoveryRevision += 1 },
                                      openSettings: { showRecoverySettings = true })
             }
@@ -255,6 +260,7 @@ struct BlockEditorView: View {
                 .disabled(isActive)
                 .opacity(isActive ? 0.5 : 1)
             }
+            locationConditionsSection
         case .timer:
             Section("Usage limit") {
                 UsageDurationPicker(title: "Allow usage for", minutes: $usageLimitMinutes).disabled(isActive)
@@ -348,6 +354,60 @@ struct BlockEditorView: View {
 
     private var storedBlock: BlockRule? { blockStore.block(id: blockID) }
 
+    @ViewBuilder
+    private var locationConditionsSection: some View {
+        Section {
+            if placeStore.places.isEmpty {
+                NavigationLink {
+                    PlaceListView()
+                } label: {
+                    Label("Add a saved place (e.g. Home)", systemImage: "mappin.and.ellipse")
+                }
+                .disabled(isActive)
+            } else {
+                Picker("End early when leaving", selection: $endOnExitPlaceID) {
+                    Text("None").tag(Optional<UUID>.none)
+                    ForEach(placeStore.places) { place in
+                        Text(place.name).tag(Optional(place.id))
+                    }
+                }
+                .disabled(isActive)
+
+                Picker("Only start if at", selection: $startInsidePlaceID) {
+                    Text("Anywhere (default)").tag(Optional<UUID>.none)
+                    ForEach(placeStore.places) { place in
+                        Text(place.name).tag(Optional(place.id))
+                    }
+                }
+                .disabled(isActive)
+
+                NavigationLink("Manage saved places") {
+                    PlaceListView()
+                }
+                .disabled(isActive)
+            }
+        } header: {
+            Text("Location triggers")
+        } footer: {
+            Text(locationConditionsSummary)
+        }
+    }
+
+    private var locationConditionsSummary: String {
+        let exitName = endOnExitPlaceID.flatMap { placeStore.place(id: $0)?.name }
+        let startName = startInsidePlaceID.flatMap { placeStore.place(id: $0)?.name }
+        switch (startName, exitName) {
+        case (nil, nil):
+            return "Optional: end this schedule early when you leave a saved place, or only start if you are there."
+        case (nil, let exit?):
+            return "Starts on schedule anywhere. Ends at the scheduled end time or when you leave \(exit), whichever comes first."
+        case (let start?, nil):
+            return "Starts on schedule only if you are at \(start). If location is unknown at start time, the window is skipped with a warning."
+        case (let start?, let exit?):
+            return "Starts on schedule only if you are at \(start). Ends at the scheduled end time or when you leave \(exit), whichever comes first."
+        }
+    }
+
     /// Active per the shared SSOT (manual/tag enable, scheduled run, or usage
     /// lock) — always judged from the *stored* block, not in-editor state.
     private var isActive: Bool {
@@ -398,6 +458,8 @@ struct BlockEditorView: View {
         type = block.type
         groupIDs = Set(block.appGroupIDs)
         schedule = block.schedule ?? (newBlock != nil && block.type == .schedule ? BlockingSchedule() : nil)
+        endOnExitPlaceID = block.endConditions.first(where: { $0.locationTrigger == .onExit })?.placeID
+        startInsidePlaceID = block.startConditions.first(where: { $0.locationTrigger == .inside })?.placeID
         cooldownMinutes = Self.cooldownOptions.min(by: { abs($0 - block.cooldownMinutes) < abs($1 - block.cooldownMinutes) }) ?? block.cooldownMinutes
         breakMinutes = Self.breakOptions.min(by: { abs($0 - block.breakMinutes) < abs($1 - block.breakMinutes) }) ?? block.breakMinutes
         if let l = block.usageLimitMinutes {
@@ -432,6 +494,8 @@ struct BlockEditorView: View {
         if wasActive {
             type = block.type
             schedule = block.schedule
+            endOnExitPlaceID = block.endConditions.first(where: { $0.locationTrigger == .onExit })?.placeID
+            startInsidePlaceID = block.startConditions.first(where: { $0.locationTrigger == .inside })?.placeID
             if let limit = block.usageLimitMinutes { usageLimitMinutes = limit }
             usageLockMinutes = block.usageLockMinutes
             cooldownMinutes = block.cooldownMinutes
@@ -448,6 +512,20 @@ struct BlockEditorView: View {
         block.cooldownMinutes = cooldownMinutes
         block.breakMinutes = (type == .timer) ? 0 : breakMinutes
         block.schedule = (type == .schedule) ? schedule : nil
+        if !wasActive {
+            if type == .schedule {
+                block.startConditions = startInsidePlaceID.map { [.location(placeID: $0, trigger: .inside)] } ?? []
+                block.startCombinator = .all
+                block.endConditions = endOnExitPlaceID.map { [.location(placeID: $0, trigger: .onExit)] } ?? []
+                block.endCombinator = .any
+            } else {
+                block.startConditions = []
+                block.endConditions = []
+            }
+            if block.startConditions.isEmpty {
+                LocationPresenceStore.setLocationError(nil, for: block.id)
+            }
+        }
         if type != .schedule {
             block.isEnabled = isEnabled
         } else if startScheduledBlock && !block.isEnabled {
@@ -469,6 +547,7 @@ struct BlockEditorView: View {
         if blockStore.block(id: blockID) == nil { blockStore.insert(block) }
         else { blockStore.update(block) }
         blockStore.flush()
+        locationMonitor.syncMonitoredPlaces()
 
         // Manual on/off + live-shield refresh.
         if block.isEnabled {
@@ -533,6 +612,7 @@ struct BlockEditorView: View {
         }
         blockStore.delete(id: blockID)
         blockStore.flush()
+        locationMonitor.syncMonitoredPlaces()
         schedulingManager.removeSchedule(for: block)
         usageLimitManager.removeUsageLimit(for: block)
         screenTimeManager.clearBlockShield(id: blockID)

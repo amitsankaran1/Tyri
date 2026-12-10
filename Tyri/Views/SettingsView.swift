@@ -5,6 +5,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var config = AppConfigurationStore.shared
     @StateObject private var screenTime = ScreenTimeManager.shared
+    @StateObject private var locationMonitor = LocationMonitorManager.shared
+    @StateObject private var placeStore = PlaceStore.shared
     @StateObject private var feedback = FeedbackAvailability.shared
     @State private var requesting = false
     @State private var authorizationError: String?
@@ -33,8 +35,22 @@ struct SettingsView: View {
                     }
                     .disabled(requesting)
                 }
+                LabeledContent("Location", value: locationMonitor.statusLabel)
+                if !locationMonitor.hasAlwaysPreciseLocation {
+                    Button("Allow Always Location access") {
+                        locationMonitor.requestAccess()
+                    }
+                }
             } header: { Text("Permissions") } footer: {
-                Text("Tyri uses Screen Time to block the apps and websites you choose.")
+                Text("Tyri uses Screen Time to block the apps and websites you choose, and Always Location for location-based block rules.")
+            }
+            Section {
+                NavigationLink { PlaceListView() } label: {
+                    LabeledContent("Saved places", value: "\(placeStore.places.count)")
+                }
+                .accessibilityIdentifier("saved-places-settings")
+            } header: { Text("Places") } footer: {
+                Text("Define reusable places like Home or Office to end or gate scheduled blocks.")
             }
             Section {
                 NavigationLink { TagRegistrationView() } label: {
@@ -80,7 +96,10 @@ struct SettingsView: View {
             get: { authorizationError != nil }, set: { if !$0 { authorizationError = nil } }
         )) { Button("OK", role: .cancel) { authorizationError = nil } }
         message: { Text(authorizationError ?? "Please try again.") }
-        .onAppear { screenTime.checkAuthorizationStatus() }
+        .onAppear {
+            screenTime.checkAuthorizationStatus()
+            locationMonitor.refreshAuthorizationStatus()
+        }
         #if DEBUG
         .fullScreenCover(isPresented: $showDebug) {
             NavigationStack {

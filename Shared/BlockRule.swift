@@ -59,6 +59,12 @@ struct BlockRule: Identifiable, Codable, Equatable {
     var breakMinutes: Int
     /// When `type == .schedule`.
     var schedule: BlockingSchedule?
+    /// Optional start guards (evaluated when a schedule window begins; combined with `startCombinator`).
+    var startConditions: [BlockCondition]
+    var startCombinator: ConditionCombinator
+    /// Optional early-end triggers (combined with `endCombinator`, default `.any` = "whichever comes first").
+    var endConditions: [BlockCondition]
+    var endCombinator: ConditionCombinator
     /// Cumulative daily usage budget in minutes (when `type == .timer`).
     var usageLimitMinutes: Int?
     /// How long the lockout lasts once the budget is hit (when `type == .timer`).
@@ -74,6 +80,10 @@ struct BlockRule: Identifiable, Codable, Equatable {
         cooldownMinutes: Int = 5,
         breakMinutes: Int = 0,
         schedule: BlockingSchedule? = nil,
+        startConditions: [BlockCondition] = [],
+        startCombinator: ConditionCombinator = .all,
+        endConditions: [BlockCondition] = [],
+        endCombinator: ConditionCombinator = .any,
         usageLimitMinutes: Int? = nil,
         usageLockMinutes: Int = 180,
         createdAt: Date = Date()
@@ -86,9 +96,21 @@ struct BlockRule: Identifiable, Codable, Equatable {
         self.cooldownMinutes = cooldownMinutes
         self.breakMinutes = breakMinutes
         self.schedule = schedule
+        self.startConditions = startConditions
+        self.startCombinator = startCombinator
+        self.endConditions = endConditions
+        self.endCombinator = endCombinator
         self.usageLimitMinutes = usageLimitMinutes
         self.usageLockMinutes = usageLockMinutes
         self.createdAt = createdAt
+    }
+
+    var referencedPlaceIDs: Set<UUID> {
+        Set((startConditions + endConditions).compactMap(\.placeID))
+    }
+
+    var hasLocationConditions: Bool {
+        !referencedPlaceIDs.isEmpty
     }
 
     static func == (lhs: BlockRule, rhs: BlockRule) -> Bool {
@@ -100,6 +122,10 @@ struct BlockRule: Identifiable, Codable, Equatable {
             && lhs.cooldownMinutes == rhs.cooldownMinutes
             && lhs.breakMinutes == rhs.breakMinutes
         let b = lhs.schedule == rhs.schedule
+            && lhs.startConditions == rhs.startConditions
+            && lhs.startCombinator == rhs.startCombinator
+            && lhs.endConditions == rhs.endConditions
+            && lhs.endCombinator == rhs.endCombinator
             && lhs.usageLimitMinutes == rhs.usageLimitMinutes
             && lhs.usageLockMinutes == rhs.usageLockMinutes
             && lhs.createdAt == rhs.createdAt
@@ -109,6 +135,7 @@ struct BlockRule: Identifiable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, type, appGroupIDs, isEnabled, schedule, cooldownMinutes
+        case startConditions, startCombinator, endConditions, endCombinator
         case breakMinutes, usageLimitMinutes, usageLockMinutes, createdAt, manualScheduleEnd
     }
 
@@ -121,6 +148,10 @@ struct BlockRule: Identifiable, Codable, Equatable {
         manualEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
         manualScheduleEnd = try c.decodeIfPresent(Date.self, forKey: .manualScheduleEnd)
         schedule = try c.decodeIfPresent(BlockingSchedule.self, forKey: .schedule)
+        startConditions = try c.decodeIfPresent([BlockCondition].self, forKey: .startConditions) ?? []
+        startCombinator = try c.decodeIfPresent(ConditionCombinator.self, forKey: .startCombinator) ?? .all
+        endConditions = try c.decodeIfPresent([BlockCondition].self, forKey: .endConditions) ?? []
+        endCombinator = try c.decodeIfPresent(ConditionCombinator.self, forKey: .endCombinator) ?? .any
         cooldownMinutes = try c.decodeIfPresent(Int.self, forKey: .cooldownMinutes) ?? 5
         breakMinutes = try c.decodeIfPresent(Int.self, forKey: .breakMinutes) ?? 0
         usageLimitMinutes = try c.decodeIfPresent(Int.self, forKey: .usageLimitMinutes)
@@ -137,6 +168,14 @@ struct BlockRule: Identifiable, Codable, Equatable {
         try c.encode(manualEnabled, forKey: .isEnabled)
         try c.encodeIfPresent(manualScheduleEnd, forKey: .manualScheduleEnd)
         try c.encodeIfPresent(schedule, forKey: .schedule)
+        if !startConditions.isEmpty {
+            try c.encode(startConditions, forKey: .startConditions)
+            try c.encode(startCombinator, forKey: .startCombinator)
+        }
+        if !endConditions.isEmpty {
+            try c.encode(endConditions, forKey: .endConditions)
+            try c.encode(endCombinator, forKey: .endCombinator)
+        }
         try c.encode(cooldownMinutes, forKey: .cooldownMinutes)
         try c.encode(breakMinutes, forKey: .breakMinutes)
         try c.encodeIfPresent(usageLimitMinutes, forKey: .usageLimitMinutes)

@@ -22,8 +22,9 @@ enum SharedDefaults {
     enum Keys {
         /// Legacy v1 presets — read once by the migration, then superseded by `blocks`/`groups`.
         static let presets = "presets.v1"
-        /// Reusable app lists ([AppGroup]) and blocking rules ([BlockRule]).
+        /// Reusable app lists ([AppGroup]), saved places ([SavedPlace]), and blocking rules ([BlockRule]).
         static let groups = "groups.v1"
+        static let places = "places.v1"
         static let blocks = "blocks.v2"
         static let adHocSession = "adHocSession.v1"
         static func usageGeneration(blockID: UUID) -> String { "usageGeneration.\(blockID.uuidString)" }
@@ -46,6 +47,10 @@ enum SharedDefaults {
         static func shieldChunkCount(blockID: UUID) -> String { "shieldChunks.\(blockID.uuidString)" }
         static func scheduleWindowStart(blockID: UUID) -> String { "scheduleWindowStart.\(blockID.uuidString)" }
         static func scheduleReleasedUntil(blockID: UUID) -> String { "scheduleReleasedUntil.\(blockID.uuidString)" }
+        static func scheduleSuppressedUntil(blockID: UUID) -> String { "scheduleSuppressedUntil.\(blockID.uuidString)" }
+        static func scheduleReleaseReason(blockID: UUID) -> String { "scheduleReleaseReason.\(blockID.uuidString)" }
+        static func placePresence(placeID: UUID) -> String { "placePresence.\(placeID.uuidString)" }
+        static func locationError(blockID: UUID) -> String { "locationError.\(blockID.uuidString)" }
         static func running(blockID: UUID) -> String { "running.\(blockID.uuidString)" }
         /// `Date` when the current usage-limit lockout auto-expires. Presence of a
         /// future date is the source of truth for "this block is usage-locked".
